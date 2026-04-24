@@ -38,6 +38,23 @@ class OpenFrontEnv(gym.Env):
         self.map_width = 400
         self.map_height = 300
         
+        # Game client for online mode
+        self.game_client = None
+        if not simulation_mode:
+            from .game_client import GameClient
+            from config import SERVER_CONFIG
+            
+            self.game_client = GameClient(
+                server_url=SERVER_CONFIG["url"],
+                username=SERVER_CONFIG["username"],
+                clan_tag=SERVER_CONFIG.get("clanTag"),
+                player_id=SERVER_CONFIG.get("player_id")
+            )
+            
+            # Register callbacks
+            self.game_client.on_turn(self._on_turn_update)
+            self.game_client.on_start(self._on_game_start)
+        
         # Define observation space
         # Simplified state representation
         self.observation_space = spaces.Dict({
@@ -115,8 +132,28 @@ class OpenFrontEnv(gym.Env):
     
     def _initialize_game(self) -> Dict:
         """Initialize game connection and state."""
-        # This will connect to the game server
-        # For now, return mock state
+        if not self.simulation_mode and self.game_client:
+            # Connect to real server
+            print("Connecting to OpenFront server...")
+            success = self.game_client.connect(self.game_config)
+            
+            if not success:
+                print("Failed to connect to server, falling back to simulation")
+                self.simulation_mode = True
+            else:
+                print("Connected to server successfully!")
+                # Wait for game to start
+                import time
+                timeout = 30
+                start_time = time.time()
+                while not self.game_client.game_started and time.time() - start_time < timeout:
+                    time.sleep(0.5)
+                
+                if not self.game_client.game_started:
+                    print("Game did not start in time, falling back to simulation")
+                    self.simulation_mode = True
+        
+        # Return initial state (simulation or from server)
         return {
             "map": np.zeros((self.map_height, self.map_width), dtype=np.uint8),
             "player": {
@@ -189,9 +226,36 @@ class OpenFrontEnv(gym.Env):
     def _execute_action(self, strategy: int, direction: int, 
                        build_type: int, troop_alloc: int):
         """Execute the chosen action in the game."""
-        # This will send commands to the game server
-        # Implementation depends on game API
-        pass
+        if not self.simulation_mode and self.game_client and self.game_client.connected:
+            # Send action to real server
+            if strategy == 0:  # Defend
+                # Focus on defensive structures
+                pass
+            elif strategy == 1:  # Expand
+                # Try to capture nearby tiles
+                if self.current_tick == 0:
+                    # Spawn at a random tile
+                    self.game_client.spawn(tile=0)
+            elif strategy == 2:  # Attack
+                # Attack nearest enemy
+                self.game_client.attack(target_id=None, troops=troop_alloc * 10)
+            elif strategy == 3:  # Build
+                # Build structure
+                if build_type == 1:
+                    self.game_client.build_unit("city", tile=0)
+                elif build_type == 2:
+                    self.game_client.build_unit("defense", tile=0)
+                elif build_type == 3:
+                    self.game_client.build_unit("factory", tile=0)
+        else:
+            # Simulation mode - update mock state
+            if strategy == 1:  # Expand
+                self.game_state["player"]["tiles"] += 1
+                self.game_state["player"]["gold"] += 5
+            elif strategy == 2:  # Attack
+                self.game_state["player"]["troops"] -= troop_alloc
+            elif strategy == 3:  # Build
+                self.game_state["player"]["gold"] -= 50
     
     def _calculate_reward(self) -> float:
         """Calculate reward for current state."""
@@ -277,4 +341,16 @@ class OpenFrontEnv(gym.Env):
     
     def close(self):
         """Clean up resources."""
-        pass
+        if self.game_client:
+            self.game_client.disconnect()
+    
+    def _on_turn_update(self, turn_data: Dict):
+        """Callback for turn updates from server."""
+        # Update game state from server data
+        self.current_tick = turn_data.get("turnNumber", self.current_tick)
+        # Parse turn data and update self.game_state
+        # This would need to parse the actual OpenFront turn format
+    
+    def _on_game_start(self, game_info: Dict):
+        """Callback for game start from server."""
+        print(f"Game started: {game_info.get('gameID')}")

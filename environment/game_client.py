@@ -22,7 +22,7 @@ class GameClient:
         self.server_url = server_url
         self.username = username
         self.clan_tag = clan_tag
-        self.player_id = player_id  # UUID from browser localStorage
+        self.player_id = player_id or str(uuid.uuid4())  # UUID from browser or generate
         self.cookies = cookies  # Cookies from browser
         
         self.ws = None
@@ -230,41 +230,33 @@ class GameClient:
         self.connected = False
     
     def _join_game(self, game_config: Dict[str, Any]):
-        """Join or create a game (works as guest without authentication)."""
-        # Generate game ID
-        game_id = self._generate_game_id()
-        
-        # Use provided token or generate guest token
-        token = self.token if self.token else self._generate_dev_token()
-        
+        """Join the created game."""
         join_message = {
             "type": "join",
-            "token": token,
-            "gameID": game_id,
+            "token": self.player_id,  # Use player_id as token
+            "gameID": self.game_id,
             "username": self.username,
             "clanTag": self.clan_tag,
             "cosmetics": None,
-            "turnstileToken": None,  # Not needed for guest play
+            "turnstileToken": None,  # Not needed for local server
         }
         
-        print(f"Joining game as guest: {game_id}")
+        print(f"Joining game: {self.game_id}")
         print(f"Username: {self.username}")
         self.ws.send(json.dumps(join_message))
         
         # Wait a bit for lobby info
         time.sleep(1)
         
-        # Send game configuration (if lobby creator)
-        if self.client_id:
-            config_message = {
-                "type": "intent",
-                "intent": {
-                    "type": "update_game_config",
-                    "config": game_config
-                }
+        # Start the game
+        start_message = {
+            "type": "intent",
+            "intent": {
+                "type": "start_game"
             }
-            self.ws.send(json.dumps(config_message))
-            print("Game configuration sent")
+        }
+        self.ws.send(json.dumps(start_message))
+        print("Game start requested")
     
     def _generate_game_id(self) -> str:
         """Generate a random game ID (8 characters, alphanumeric)."""

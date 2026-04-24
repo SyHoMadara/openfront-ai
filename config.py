@@ -12,11 +12,6 @@ GAME_CONFIG = {
     "nations": 50,  # AI-controlled players with full intelligence
     "bots": 0,  # No additional simple bots
     
-    # Note: In OpenFront, you typically configure tribes through the game UI
-    # For API/programmatic access, tribes may need to be set differently
-    # Target: ~50 tribes for balanced gameplay (50 nations + 50 tribes = 100 total opponents)
-    # Tribes provide early expansion opportunities while nations provide challenge
-    
     "disableAlliances": True,  # No alliances - simplifies action space
     "infiniteGold": False,
     "infiniteTroops": False,
@@ -25,12 +20,6 @@ GAME_CONFIG = {
     "donateGold": False,
     "donateTroops": False,
 }
-
-# Training rationale for 50/50 split:
-# - 50 Nations (Impossible difficulty): Challenging AI opponents
-# - 50 Tribes: Neutral territories for strategic expansion
-# - Total 100 opponents: Good balance for learning
-# - Not too easy (all tribes) or too hard (all nations)
 
 # Training Configuration
 TRAINING_CONFIG = {
@@ -59,31 +48,31 @@ TRAINING_CONFIG = {
 
 # Game Server Configuration  
 SERVER_CONFIG = {
-    # Simulation mode - no network needed!
-    "mode": "simulation",  # Runs game locally, no server connection
+    # Mode: "simulation" or "online"
+    "mode": "simulation",  # Change to "online" to connect to real server
     
-    # These are only used if mode is changed to "online"
-    "url": "ws://localhost:8080",
+    # Online mode settings (when mode="online")
+    "url": "ws://localhost:8080",  # Local OpenFront server
     "username": "AI_Agent",
     "clanTag": None,
+    "player_id": None,  # Optional: UUID from browser
     
-    # Connection settings (not used in simulation mode)
+    # Connection settings
     "connection_timeout": 30,
     "reconnect_on_disconnect": True,
     "max_reconnect_attempts": 3,
 }
 
-# Simulation mode benefits:
-# ✅ No internet connection needed
-# ✅ Much faster training (no network latency)
-# ✅ Works on Google Colab without any setup
-# ✅ More reliable (no disconnections)
-# ✅ Can train offline
-
 # Checkpoint Configuration
 CHECKPOINT_CONFIG = {
-    "save_dir": "./checkpoints",
+    "save_dir": "./checkpoints",  # Local directory (change for Colab)
     "model_name": "openfront_ppo",
     "save_freq": 10000,  # Save every N steps
     "keep_last_n": 5,  # Keep last 5 checkpoints
+}
+
+# Hardware Configuration
+HARDWARE_CONFIG = {
+    "device": "auto",  # "auto", "cuda", "cpu"
+    # auto = use GPU if available, otherwise CPU
 }

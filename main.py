@@ -1,34 +1,42 @@
 """
 Main training script for OpenFront AI.
 
+Supports both simulation and online modes:
+- Simulation: Fast local training without server
+- Online: Connect to real OpenFront server
+
 Usage:
     python main.py --mode train          # Train new model
     python main.py --mode resume         # Resume from checkpoint
     python main.py --mode evaluate       # Evaluate trained model
+    python main.py --online              # Use online mode (connect to server)
 """
 
 import argparse
 import os
-from config import GAME_CONFIG, TRAINING_CONFIG, CHECKPOINT_CONFIG
+from config import GAME_CONFIG, TRAINING_CONFIG, CHECKPOINT_CONFIG, SERVER_CONFIG, HARDWARE_CONFIG
 from environment import OpenFrontEnv
 from agent import OpenFrontAgent
 
 
-def train_new_model():
+def train_new_model(online_mode=False):
     """Train a new model from scratch."""
     print("=" * 50)
     print("Training New OpenFront AI Model")
     print("=" * 50)
+    print(f"Mode: {'Online (Real Server)' if online_mode else 'Simulation'}")
     print(f"Map: {GAME_CONFIG['gameMap']}")
     print(f"Difficulty: {GAME_CONFIG['difficulty']}")
     print(f"Max episode ticks: {TRAINING_CONFIG['max_episode_ticks']}")
     print(f"Total timesteps: {TRAINING_CONFIG['total_timesteps']}")
+    print(f"Device: {HARDWARE_CONFIG.get('device', 'auto')}")
     print("=" * 50)
     
     # Create environment
     env = OpenFrontEnv(
         game_config=GAME_CONFIG,
-        max_ticks=TRAINING_CONFIG["max_episode_ticks"]
+        max_ticks=TRAINING_CONFIG["max_episode_ticks"],
+        simulation_mode=not online_mode  # True for simulation, False for online
     )
     
     # Create agent
@@ -36,7 +44,8 @@ def train_new_model():
     agent.create_model(
         learning_rate=TRAINING_CONFIG["learning_rate"],
         n_steps=TRAINING_CONFIG["n_steps"],
-        batch_size=TRAINING_CONFIG["batch_size"]
+        batch_size=TRAINING_CONFIG["batch_size"],
+        device=HARDWARE_CONFIG.get("device", "auto")
     )
     
     # Train
@@ -48,7 +57,7 @@ def train_new_model():
     print("\nTraining completed successfully!")
 
 
-def resume_training():
+def resume_training(online_mode=False):
     """Resume training from latest checkpoint."""
     checkpoint_dir = CHECKPOINT_CONFIG["save_dir"]
     
@@ -56,13 +65,13 @@ def resume_training():
     if not os.path.exists(checkpoint_dir):
         print(f"No checkpoint directory found at {checkpoint_dir}")
         print("Starting new training instead...")
-        train_new_model()
+        train_new_model(online_mode)
         return
     
     checkpoints = [f for f in os.listdir(checkpoint_dir) if f.endswith(".zip")]
     if not checkpoints:
         print("No checkpoints found. Starting new training...")
-        train_new_model()
+        train_new_model(online_mode)
         return
     
     # Get latest checkpoint
@@ -73,12 +82,15 @@ def resume_training():
     print("Resuming Training from Checkpoint")
     print("=" * 50)
     print(f"Loading: {checkpoint_path}")
+    print(f"Mode: {'Online (Real Server)' if online_mode else 'Simulation'}")
+    print(f"Device: {HARDWARE_CONFIG.get('device', 'auto')}")
     print("=" * 50)
     
     # Create environment
     env = OpenFrontEnv(
         game_config=GAME_CONFIG,
-        max_ticks=TRAINING_CONFIG["max_episode_ticks"]
+        max_ticks=TRAINING_CONFIG["max_episode_ticks"],
+        simulation_mode=not online_mode
     )
     
     # Create agent and load checkpoint
@@ -132,13 +144,26 @@ def main():
         default="train",
         help="Mode: train (new), resume (from checkpoint), or evaluate"
     )
+    parser.add_argument(
+        "--online",
+        action="store_true",
+        help="Use online mode (connect to real OpenFront server)"
+    )
     
     args = parser.parse_args()
     
+    # Update SERVER_CONFIG mode based on argument
+    if args.online:
+        SERVER_CONFIG["mode"] = "online"
+        print("🌐 Online mode enabled - will connect to OpenFront server")
+    else:
+        SERVER_CONFIG["mode"] = "simulation"
+        print("🎮 Simulation mode - training locally")
+    
     if args.mode == "train":
-        train_new_model()
+        train_new_model(args.online)
     elif args.mode == "resume":
-        resume_training()
+        resume_training(args.online)
     elif args.mode == "evaluate":
         evaluate_model()
 

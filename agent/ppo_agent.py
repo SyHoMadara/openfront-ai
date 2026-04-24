@@ -76,9 +76,16 @@ class OpenFrontAgent:
         
     def create_model(self, learning_rate: float = 3e-4, 
                     n_steps: int = 2048, 
-                    batch_size: int = 64) -> PPO:
+                    batch_size: int = 64,
+                    device: str = "auto") -> PPO:
         """
         Create PPO model with optimized hyperparameters.
+        
+        Args:
+            learning_rate: Learning rate for optimizer
+            n_steps: Number of steps to run for each environment per update
+            batch_size: Minibatch size
+            device: Device to use ("auto", "cuda", "cpu")
         
         PPO is chosen because:
         - Sample efficient (important for slow game environment)
@@ -104,6 +111,7 @@ class OpenFrontAgent:
             ent_coef=0.01,  # Entropy coefficient for exploration
             vf_coef=0.5,
             max_grad_norm=0.5,
+            device=device,  # GPU/CPU selection
             verbose=1,
             tensorboard_log="./tensorboard_logs/",
         )

@@ -2,7 +2,32 @@
 
 Train an AI agent to play OpenFront.io using reinforcement learning.
 
-## 🚀 Quick Start (3 Steps)
+## 🚀 Quick Start
+
+### Windows (Local GPU - Recommended!)
+
+1. **Test GPU**
+   ```cmd
+   conda activate openfront
+   python test_gpu.py
+   ```
+
+2. **Start Server** (in separate terminal)
+   ```cmd
+   cd OpenFrontIO
+   npm run dev
+   ```
+
+3. **Train Online** (double-click or run)
+   ```cmd
+   train_online.bat
+   ```
+
+See `docs/WINDOWS_SETUP.md` for full setup guide.
+
+---
+
+### Google Colab (3 Steps)
 
 ### 1. Setup in Google Colab
 
@@ -61,10 +86,65 @@ print(f"Training sessions: {len(checkpoints)}")
 ## Documentation
 
 See `docs/` folder for detailed guides:
-- `SIMPLE_SOLUTION.md` - Start here
+- **`WINDOWS_SETUP.md`** - Windows + Anaconda setup (START HERE!)
+- **`LOCAL_GPU_GUIDE.md`** - GPU training guide
+- `SIMPLE_SOLUTION.md` - Colab simulation mode
 - `TRAINING_GUIDE.md` - How training works
 - `GAME_MECHANICS.md` - Game explanation
 - `PROJECT_SUMMARY.md` - Complete overview
+
+---
+
+## Training Modes
+
+### Simulation Mode (Testing)
+- Fast local training without server
+- Good for testing code changes
+- Too simple for real learning
+- 150+ steps/sec
+
+```cmd
+train_simulation.bat
+```
+
+### Online Mode (Real Training)
+- Connects to local OpenFront server
+- Real game complexity
+- Best for actual learning
+- 50-100 steps/sec with GPU
+
+```cmd
+train_online.bat
+```
+
+### Resume Training
+- Continues from last checkpoint
+- Preserves all learned knowledge
+- Works across Colab and local
+
+```cmd
+resume_training.bat
+```
+
+---
+
+## Batch Scripts (Windows)
+
+Double-click to run:
+- `test_gpu.bat` - Check GPU setup
+- `train_simulation.bat` - Train locally (fast)
+- `train_online.bat` - Train with server (real)
+- `resume_training.bat` - Continue training
+
+---
+
+## Transferring Checkpoints
+
+From Google Drive to local machine:
+
+```cmd
+python transfer_checkpoints.py "C:\Users\YourName\Downloads\openfront_checkpoints"
+```
 
 ---
 

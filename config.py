@@ -59,26 +59,26 @@ TRAINING_CONFIG = {
 
 # Game Server Configuration  
 SERVER_CONFIG = {
-    # Connect to OpenFront.io (works as guest!)
-    "url": "wss://api.openfront.io",  # Base URL
+    # Simulation mode - no network needed!
+    "mode": "simulation",  # Runs game locally, no server connection
     
-    # For guest play, we just need a UUID as token
-    # The server will generate one if we don't have it
+    # These are only used if mode is changed to "online"
+    "url": "ws://localhost:8080",
     "username": "AI_Agent",
     "clanTag": None,
     
-    # Connection settings
+    # Connection settings (not used in simulation mode)
     "connection_timeout": 30,
     "reconnect_on_disconnect": True,
     "max_reconnect_attempts": 3,
 }
 
-# How it works:
-# 1. Generate a game ID (8 random characters)
-# 2. Create game via API: POST /api/create_game/{gameID}
-# 3. Connect WebSocket to: wss://api.openfront.io/w{workerID}
-# 4. Send join message with UUID token (guest play)
-# 5. Game starts!
+# Simulation mode benefits:
+# ✅ No internet connection needed
+# ✅ Much faster training (no network latency)
+# ✅ Works on Google Colab without any setup
+# ✅ More reliable (no disconnections)
+# ✅ Can train offline
 
 # Checkpoint Configuration
 CHECKPOINT_CONFIG = {

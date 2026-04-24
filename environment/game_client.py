@@ -6,25 +6,31 @@ import threading
 from typing import Dict, Any, Callable, Optional
 import time
 import uuid
+import requests
 
 
 class GameClient:
     """
     Client for connecting to OpenFront game server via WebSocket.
     Handles game state synchronization and action execution.
+    
+    Can use browser authentication (cookies/tokens) for direct connection.
     """
     
-    def __init__(self, server_url: str, username: str, clan_tag: Optional[str] = None, token: Optional[str] = None):
+    def __init__(self, server_url: str, username: str, clan_tag: Optional[str] = None, 
+                 player_id: Optional[str] = None, cookies: Optional[str] = None):
         self.server_url = server_url
         self.username = username
         self.clan_tag = clan_tag
-        self.token = token  # Optional - for guest play, can be None
+        self.player_id = player_id  # UUID from browser localStorage
+        self.cookies = cookies  # Cookies from browser
         
         self.ws = None
         self.game_state = {}
         self.game_id = None
         self.client_id = None
         self.turn_number = 0
+        self.worker_id = 0  # Default to worker 0
         
         self.connected = False
         self.game_started = False
@@ -38,12 +44,31 @@ class GameClient:
     def connect(self, game_config: Dict[str, Any]) -> bool:
         """Connect to game server and create/join game."""
         try:
+            # Step 1: Create game via REST API
+            game_id = self._create_game_via_api(game_config)
+            if not game_id:
+                print("Failed to create game")
+                return False
+            
+            self.game_id = game_id
+            print(f"Game created: {game_id}")
+            
+            # Step 2: Connect WebSocket
+            ws_url = f"{self.server_url}/w{self.worker_id}"
+            print(f"Connecting to WebSocket: {ws_url}")
+            
+            # Add cookies to WebSocket headers if available
+            headers = {}
+            if self.cookies:
+                headers['Cookie'] = self.cookies
+            
             self.ws = websocket.WebSocketApp(
-                self.server_url,
+                ws_url,
                 on_message=self._on_message,
                 on_error=self._on_error,
                 on_close=self._on_close,
                 on_open=self._on_open,
+                header=headers if headers else None
             )
             
             # Start WebSocket in separate thread
@@ -60,14 +85,58 @@ class GameClient:
             if not self.connected:
                 return False
             
-            # Join or create game
+            # Step 3: Join the game
             self._join_game(game_config)
             
             return True
             
         except Exception as e:
             print(f"Connection error: {e}")
+            import traceback
+            traceback.print_exc()
             return False
+    
+    def _create_game_via_api(self, game_config: Dict[str, Any]) -> Optional[str]:
+        """Create a game via REST API and return game ID."""
+        try:
+            # Generate game ID
+            game_id = self._generate_game_id()
+            
+            # Prepare API request
+            api_url = self.server_url.replace('wss://', 'https://').replace('ws://', 'http://')
+            create_url = f"{api_url}/w{self.worker_id}/api/create_game/{game_id}"
+            
+            headers = {
+                'Content-Type': 'application/json',
+            }
+            
+            # Add cookies if available
+            cookies_dict = {}
+            if self.cookies:
+                for cookie in self.cookies.split('; '):
+                    if '=' in cookie:
+                        key, value = cookie.split('=', 1)
+                        cookies_dict[key] = value
+            
+            # Create game
+            response = requests.post(
+                create_url,
+                json=game_config,
+                headers=headers,
+                cookies=cookies_dict if cookies_dict else None,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                print(f"Game created successfully: {game_id}")
+                return game_id
+            else:
+                print(f"Failed to create game: {response.status_code} - {response.text}")
+                return None
+                
+        except Exception as e:
+            print(f"Error creating game: {e}")
+            return None
     
     def disconnect(self):
         """Disconnect from game server."""

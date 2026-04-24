@@ -57,26 +57,28 @@ TRAINING_CONFIG = {
     }
 }
 
-# Game Server Configuration
+# Game Server Configuration  
 SERVER_CONFIG = {
-    # Direct connection to OpenFront.io
-    # WebSocket endpoint uses worker routing: /w0, /w1, etc.
-    # Try worker 0 first (most common)
-    "url": "wss://api.openfront.io/w0",
+    # Connect to OpenFront.io (works as guest!)
+    "url": "wss://api.openfront.io",  # Base URL
     
-    # Username for your AI
+    # For guest play, we just need a UUID as token
+    # The server will generate one if we don't have it
     "username": "AI_Agent",
     "clanTag": None,
     
-    # No token needed for guest play
-    "token": None,
-    
-    # Low bandwidth optimizations
-    "compress_messages": True,
+    # Connection settings
+    "connection_timeout": 30,
     "reconnect_on_disconnect": True,
     "max_reconnect_attempts": 3,
-    "connection_timeout": 30,
 }
+
+# How it works:
+# 1. Generate a game ID (8 random characters)
+# 2. Create game via API: POST /api/create_game/{gameID}
+# 3. Connect WebSocket to: wss://api.openfront.io/w{workerID}
+# 4. Send join message with UUID token (guest play)
+# 5. Game starts!
 
 # Checkpoint Configuration
 CHECKPOINT_CONFIG = {

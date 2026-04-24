@@ -26,16 +26,17 @@ class OpenFrontEnv(gym.Env):
     
     metadata = {"render_modes": ["human"]}
     
-    def __init__(self, game_config: Dict[str, Any], max_ticks: int = 600):
+    def __init__(self, game_config: Dict[str, Any], max_ticks: int = 600, simulation_mode: bool = True):
         super().__init__()
         
         self.game_config = game_config
         self.max_ticks = max_ticks
         self.current_tick = 0
+        self.simulation_mode = simulation_mode  # If True, simulate locally without server
         
-        # Map dimensions (Tribes is approximately 200x200)
-        self.map_width = 200
-        self.map_height = 200
+        # Map dimensions (Australia is approximately 400x300)
+        self.map_width = 400
+        self.map_height = 300
         
         # Define observation space
         # Simplified state representation

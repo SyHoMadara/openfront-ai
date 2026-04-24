@@ -59,8 +59,10 @@ TRAINING_CONFIG = {
 
 # Game Server Configuration
 SERVER_CONFIG = {
-    # Direct connection to OpenFront.io (no auth required!)
-    "url": "wss://api.openfront.io",
+    # Direct connection to OpenFront.io
+    # WebSocket endpoint uses worker routing: /w0, /w1, etc.
+    # Try worker 0 first (most common)
+    "url": "wss://api.openfront.io/w0",
     
     # Username for your AI
     "username": "AI_Agent",
@@ -73,6 +75,7 @@ SERVER_CONFIG = {
     "compress_messages": True,
     "reconnect_on_disconnect": True,
     "max_reconnect_attempts": 3,
+    "connection_timeout": 30,
 }
 
 # Checkpoint Configuration
